@@ -1,0 +1,141 @@
+/* magpie-model-fingerprint — 页面主题。
+ *
+ * 界面（page/client.js）用的是一套 DSH 设计令牌（--dsw-alias-*）。这里把它们
+ * 映射到 magpie 自己的令牌（--magpie-*，由带路页从 magpie 的主题里带过来），
+ * 没有 magpie 令牌时（直接用浏览器打开）退回到下面这套配色。 */
+
+:root {
+  color-scheme: light dark;
+  --mf-font: var(--magpie-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  --mf-mono: var(--magpie-code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+
+  --dsw-font-mono: var(--mf-mono);
+  --dsh-frame-top-clearance: 0px;
+
+  --dsw-alias-bg-base: var(--magpie-bg, #ffffff);
+  --dsw-alias-bg-layer-1: var(--magpie-pane, #f6f7f9);
+  --dsw-alias-bg-layer-2: var(--magpie-card, #ffffff);
+  --dsw-alias-bg-layer-3: color-mix(in srgb, var(--magpie-card, #ffffff) 92%, var(--magpie-fg, #1c1d21) 8%);
+  --dsw-alias-label-primary: var(--magpie-fg, #1c1d21);
+  --dsw-alias-label-secondary: var(--magpie-muted, #61646d);
+  --dsw-alias-label-tertiary: color-mix(in srgb, var(--magpie-muted, #61646d) 72%, transparent);
+  --dsw-alias-border-l1: var(--magpie-line, #e3e5ea);
+  --dsw-alias-border-l2: color-mix(in srgb, var(--magpie-line, #e3e5ea) 60%, var(--magpie-fg, #1c1d21) 18%);
+  --dsw-alias-state-business-primary: var(--magpie-accent, #3b5bdb);
+  --dsw-alias-state-success-primary: #1a7f37;
+  --dsw-alias-state-error-primary: #cf222e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --dsw-alias-bg-base: var(--magpie-bg, #17181b);
+    --dsw-alias-bg-layer-1: var(--magpie-pane, #1d1f23);
+    --dsw-alias-bg-layer-2: var(--magpie-card, #23252a);
+    --dsw-alias-bg-layer-3: color-mix(in srgb, var(--magpie-card, #23252a) 82%, var(--magpie-fg, #e9eaee) 10%);
+    --dsw-alias-label-primary: var(--magpie-fg, #e9eaee);
+    --dsw-alias-label-secondary: var(--magpie-muted, #a0a3ad);
+    --dsw-alias-label-tertiary: color-mix(in srgb, var(--magpie-muted, #a0a3ad) 72%, transparent);
+    --dsw-alias-border-l1: var(--magpie-line, #2f3138);
+    --dsw-alias-border-l2: color-mix(in srgb, var(--magpie-line, #2f3138) 60%, var(--magpie-fg, #e9eaee) 22%);
+    --dsw-alias-state-business-primary: var(--magpie-accent, #7b93ff);
+    --dsw-alias-state-success-primary: #3fb950;
+    --dsw-alias-state-error-primary: #f85149;
+  }
+}
+
+:root[data-theme='dark'] {
+  --dsw-alias-bg-base: var(--magpie-bg, #17181b);
+  --dsw-alias-bg-layer-1: var(--magpie-pane, #1d1f23);
+  --dsw-alias-bg-layer-2: var(--magpie-card, #23252a);
+  --dsw-alias-bg-layer-3: color-mix(in srgb, var(--magpie-card, #23252a) 82%, var(--magpie-fg, #e9eaee) 10%);
+  --dsw-alias-label-primary: var(--magpie-fg, #e9eaee);
+  --dsw-alias-label-secondary: var(--magpie-muted, #a0a3ad);
+  --dsw-alias-label-tertiary: color-mix(in srgb, var(--magpie-muted, #a0a3ad) 72%, transparent);
+  --dsw-alias-border-l1: var(--magpie-line, #2f3138);
+  --dsw-alias-border-l2: color-mix(in srgb, var(--magpie-line, #2f3138) 60%, var(--magpie-fg, #e9eaee) 22%);
+  --dsw-alias-state-business-primary: var(--magpie-accent, #7b93ff);
+  --dsw-alias-state-success-primary: #3fb950;
+  --dsw-alias-state-error-primary: #f85149;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--mf-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+#root {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 滚动条：界面自己画了间距，这里只把系统那条压细一点 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--dsw-alias-border-l2) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 起不来时的那块说明 */
+.mf_boot_error {
+  max-width: 720px;
+  margin: 48px auto;
+  padding: 24px 28px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.mf_boot_error h1 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.mf_boot_error p {
+  margin: 0 0 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.mf_boot_error pre {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-tertiary);
+  font-family: var(--mf-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

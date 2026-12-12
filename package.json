@@ -1,0 +1,67 @@
+{
+  "name": "magpie-model-fingerprint",
+  "version": "0.6.0",
+  "private": true,
+  "type": "module",
+  "description": "模型指纹：在 magpie 网关的模型里挑一个，让它凭第一反应写下约 300 个 1 到 355 的整数，与站点提供的模型参考库比对，判断它到底是哪家的模型。",
+  "main": "index.mjs",
+  "files": [
+    "index.mjs",
+    "lib/*.js",
+    "server.mjs",
+    "page/app.html",
+    "page/app.js",
+    "page/boot.js",
+    "page/client.js",
+    "page/index.html",
+    "page/runtime.js",
+    "page/theme.css",
+    "page/icon.svg",
+    "page/vendor/react.production.min.js",
+    "page/vendor/react-dom.production.min.js",
+    "data/bundle.json",
+    "data/shared_detector.bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "magpie",
+    "magpie-page",
+    "fingerprint",
+    "llm-detection"
+  ],
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "magpie": {
+    "icon": "page/icon.svg",
+    "page": {
+      "title": "Model fingerprint",
+      "titles": {
+        "zh": "模型指纹",
+        "zh-TW": "模型指紋",
+        "en": "Model fingerprint"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "keepAlive": true,
+      "service": {
+        "port": 3488,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 3488
+    },
+    "permissions": []
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MaiMai0812/magpie-model-fingerprint.git"
+  },
+  "homepage": "https://github.com/MaiMai0812/magpie-model-fingerprint#readme",
+  "bugs": {
+    "url": "https://github.com/MaiMai0812/magpie-model-fingerprint/issues"
+  },
+  "license": "MIT"
+}
