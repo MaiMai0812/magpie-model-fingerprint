@@ -1,16 +1,19 @@
 // magpie-model-fingerprint — 带路页。
 //
-// magpie 把插件页放进一个沙箱 iframe（`connect-src 'none'`，脚本只能来自本目录），
-// 所以这一页只做一件事：问 magpie 要主题、语言、端口，然后把窗口带到插件自己的
-// 本地服务上——真正的界面在 `app.html`，它由那个服务提供，接口同源。
+// magpie 把插件页放进一个沙箱 iframe：`connect-src 'none'`，脚本只能来自本目录，
+// 也不能联网。所以这一页只做一件事：问 magpie 要主题、语言、端口，然后把框架
+// 导航到插件自己的本地服务上——真正的界面在 `app.html`，由那个服务提供。
+//
+// 注意：不能先 fetch 探活（沙箱里连不上任何地址），只能直接导航。端口取自插件
+// 设置，magpie 起服务时用的就是这个端口；在 `magpie web` 里它还会给一个代理地址
+// （`magpie.service`），有的话优先走它。
 
 ;(function () {
   'use strict'
 
   const BOOT_MS = 6000
-  const PROBE_MS = 1200
-  const PROBE_SPAN = 12
   const DEFAULT_PORT = 3488
+  const STILL_HERE_MS = 8000
 
   const bridge = window.magpie
   const params = new URLSearchParams(location.search)
@@ -24,8 +27,7 @@
   }
 
   function note(text) {
-    if (!hintEl) return
-    hintEl.textContent = text || ''
+    if (hintEl) hintEl.textContent = text || ''
   }
 
   function stopBoot() {
@@ -38,25 +40,7 @@
     if (bootEl) bootEl.dataset.state = 'error'
     say(message)
     note(detail)
-    if (retryEl) {
-      retryEl.hidden = false
-      retryEl.onclick = () => {
-        retryEl.hidden = true
-        stopBoot()
-        bootEl.dataset.state = ''
-        run()
-      }
-    }
-  }
-
-  function encodeTokens(tokens) {
-    if (!tokens || typeof tokens !== 'object') return ''
-    try {
-      const json = JSON.stringify(tokens)
-      return btoa(unescape(encodeURIComponent(json)))
-    } catch {
-      return ''
-    }
+    if (retryEl) retryEl.hidden = false
   }
 
   function withTimeout(promise, ms, fallback) {
@@ -84,7 +68,16 @@
     })
   }
 
-  function themeFromBridge(context) {
+  function encodeTokens(tokens) {
+    if (!tokens || typeof tokens !== 'object') return ''
+    try {
+      return btoa(unescape(encodeURIComponent(JSON.stringify(tokens))))
+    } catch {
+      return ''
+    }
+  }
+
+  function themeOf(context) {
     const source = context && typeof context === 'object' ? context : {}
     const tokens = source.tokens && typeof source.tokens === 'object' ? source.tokens : {}
     const dark =
@@ -99,7 +92,7 @@
 
   async function readPort() {
     if (bridge && bridge.options && typeof bridge.options.get === 'function') {
-      const options = await withTimeout(bridge.options.get(), PROBE_MS, null)
+      const options = await withTimeout(bridge.options.get(), 1500, null)
       const port = options && Number(options.port)
       if (Number.isFinite(port) && port > 0) return port
     }
@@ -108,68 +101,35 @@
     return DEFAULT_PORT
   }
 
-  /** 这个地址是不是插件自己的服务（它认 `/dsh-model-fingerprint/state`）。 */
-  async function servesPlugin(base) {
-    const controller = typeof AbortController === 'function' ? new AbortController() : null
-    const timer = setTimeout(() => controller && controller.abort(), PROBE_MS)
-    try {
-      const response = await fetch(`${base.replace(/\/+$/, '')}/dsh-model-fingerprint/state`, {
-        method: 'GET',
-        cache: 'no-store',
-        signal: controller ? controller.signal : undefined,
-      })
-      return response.ok
-    } catch {
-      return false
-    } finally {
-      clearTimeout(timer)
-    }
-  }
+  async function run() {
+    say('正在打开界面…')
 
-  async function findBase(port) {
-    const candidates = []
-    if (bridge && typeof bridge.service === 'string' && /^https?:\/\//i.test(bridge.service)) {
-      candidates.push(bridge.service)
-    }
-    for (let step = 0; step < PROBE_SPAN; step += 1) {
-      candidates.push(`http://127.0.0.1:${port + step}`)
-    }
-    for (const base of candidates) {
-      if (await servesPlugin(base)) return base
-    }
-    return ''
-  }
+    // magpie web 会把自己的代理地址交过来；桌面窗口没有，直接去本机端口。
+    const proxied =
+      bridge && typeof bridge.service === 'string' && /^https?:\/\//i.test(bridge.service)
+        ? bridge.service
+        : ''
 
-  function go(base, theme) {
-    const url = new URL('/app.html', base)
+    const ready = bridge && bridge.ready ? withTimeout(bridge.ready, BOOT_MS, null) : null
+    const context = ready ? await ready : null
+    const theme = themeOf(context)
+
+    const base = proxied || `http://127.0.0.1:${await readPort()}`
+    const url = new URL('/app.html', base.replace(/\/+$/, '') + '/')
     url.searchParams.set('theme', theme.dark ? 'dark' : 'light')
     url.searchParams.set('lang', theme.lang)
     const tokens = encodeTokens(theme.tokens)
     if (tokens) url.searchParams.set('tokens', tokens)
+
+    note(url.origin)
     say('界面已就绪，正在切换…')
+
+    // 导航失败时页面会留在原地（框架被沙箱拦住），留个后手。
+    setTimeout(() => {
+      fail('界面没能打开。', `目标地址：${url.toString()}`)
+    }, STILL_HERE_MS)
+
     location.replace(url.toString())
-  }
-
-  async function run() {
-    say('正在打开界面…')
-    note('')
-
-    const ready = bridge && bridge.ready ? withTimeout(bridge.ready, BOOT_MS, null) : null
-    const context = ready ? await ready : null
-    const theme = themeFromBridge(context)
-
-    const port = await readPort()
-    const base = await findBase(port)
-    if (!base) {
-      fail(
-        '本地服务没有应答。',
-        `已尝试 127.0.0.1:${port}–${port + PROBE_SPAN - 1}${bridge && bridge.service ? ' 与 magpie 代理地址' : ''}。` +
-          '若端口被别的程序占着，可在插件设置里改 port。',
-      )
-      return
-    }
-
-    go(base, theme)
   }
 
   if (retryEl) retryEl.addEventListener('click', () => location.reload())
