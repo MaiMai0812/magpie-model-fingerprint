@@ -402,15 +402,31 @@ export async function startServer(options = {}) {
     server.listen(port, host)
   })
 
+  // 先等一等：magpie 重载插件时，上一个宿主进程往往还压着同一个端口几百毫秒，
+  // 这时换端口会让页面（它只知道设置里的端口）指错地方，不如原地等它松手。
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
   let port = wanted
   let bound = 0
-  for (let attempt = 0; attempt < 12; attempt += 1) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
     try {
       bound = await tryListen(port)
       break
     } catch (error) {
       if (error?.code !== 'EADDRINUSE') throw error
-      port += 1
+      if (attempt < 19) await sleep(400)
+    }
+  }
+
+  // 等不到才换：多半是别的程序占着这个端口，页面那头也就打不开了。
+  if (!bound) {
+    for (let attempt = 1; attempt < 12; attempt += 1) {
+      port = wanted + attempt
+      try {
+        bound = await tryListen(port)
+        break
+      } catch (error) {
+        if (error?.code !== 'EADDRINUSE') throw error
+      }
     }
   }
   if (!bound) throw new Error(`端口 ${wanted} 起的 12 个端口都被占用了。`)

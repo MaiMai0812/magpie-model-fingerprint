@@ -38,6 +38,11 @@ function ensure(port) {
       current = null
     }
     current = await startServer({ port })
+    if (current.port !== port) {
+      console.warn(
+        `[model-fingerprint] 端口 ${port} 被占用，服务改在 ${current.port}；把插件设置里的 port 改成 ${current.port} 才能从页面打开。`,
+      )
+    }
     console.log(`[model-fingerprint] listening on ${current.url}`)
     return current
   })
