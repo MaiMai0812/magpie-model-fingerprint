@@ -10,6 +10,7 @@
 
 import http from 'node:http'
 import fs from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -48,7 +49,21 @@ const CTX = {
 
 // ---------------------------------------------------------------- HTTP 工具
 
+// magpie 把页面放进 `sandbox="allow-scripts"` 的框架里，那是个**不透明来源**（`Origin: null`）：
+// 页面 fetch 自己的本地服务已经算跨来源。两件事得配合，
+// 否则浏览器只会丢一句 `Failed to fetch`，页面就报「连不上对方」：
+//   1）接口响应带 CORS 头，页面才读得到；
+//   2）请求带一个只有这页网页拿得到的凭证（服务在发 app.html 时把凭证写进去）。
+const pageToken = randomUUID()
+
+function corsHeaders(res) {
+  res.setHeader('Access-Control-Allow-Origin', '*')
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-MF-Token')
+  res.setHeader('Access-Control-Max-Age', '86400')
+}
 function sendJson(res, status, payload) {
+  corsHeaders(res)
   res.statusCode = status
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
   res.setHeader('Cache-Control', 'no-store')
@@ -57,7 +72,8 @@ function sendJson(res, status, payload) {
 
 function sameOrigin(req) {
   const origin = req.headers.origin
-  if (!origin) return true
+  // 框架里的页面是不透明来源，浏览器给的就是字面量 `null`；凭证另外校验。
+  if (!origin || origin === 'null') return true
   const host = req.headers.host
   if (!host) return false
   try {
@@ -120,16 +136,28 @@ function sendFile(res, file) {
 function pageHeaders(res) {
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'",
+    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:*; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'",
   )
   res.setHeader('Referrer-Policy', 'no-referrer')
   res.setHeader('X-Content-Type-Options', 'nosniff')
 }
 
+/** 页面的模板，发出去的时候才把这一轮的服务凭证填进去。 */
+const APP_TEMPLATE = fs.readFileSync(path.join(PAGE_DIR, 'app.html'), 'utf8')
+
+function sendAppPage(res) {
+  corsHeaders(res)
+  pageHeaders(res)
+  res.statusCode = 200
+  res.setHeader('Content-Type', 'text/html; charset=utf-8')
+  res.setHeader('Cache-Control', 'no-store')
+  res.end(APP_TEMPLATE.replaceAll('__MF_TOKEN__', pageToken))
+}
+
 /** 静态文件：只允许 page/ 下的文件，且不接受 `..`。 */
 function serveStatic(res, pathname) {
   const clean = decodeURIComponent(pathname).replace(/^\/+/, '')
-  if (!clean) return sendFile(res, path.join(PAGE_DIR, 'app.html'))
+  if (!clean) { sendAppPage(res); return true }
   if (clean.includes('..') || clean.includes('\0')) {
     sendJson(res, 400, { ok: false, message: '非法路径。' })
     return true
@@ -139,9 +167,11 @@ function serveStatic(res, pathname) {
     sendJson(res, 403, { ok: false, message: '越界路径。' })
     return true
   }
+  // app.html 要走模板：里面的凭证得按这一轮换掉。
+  if (clean === 'app.html') { sendAppPage(res); return true }
   if (sendFile(res, file)) return true
   // 单页应用：不认识的路径交回 app.html
-  if (!path.extname(clean)) return sendFile(res, path.join(PAGE_DIR, 'app.html'))
+  if (!path.extname(clean)) { sendAppPage(res); return true }
   sendJson(res, 404, { ok: false, message: '文件不存在。' })
   return true
 }
@@ -184,6 +214,10 @@ function routesFor() {
   }
   const guard = (handler) => async (req, res) => {
     if (!sameOrigin(req)) return sendJson(res, 403, { ok: false, message: '已拒绝跨站请求。' })
+    // 跨来源读得到响应（CORS *），所以真要防的是别人乱发请求：凭证只写进发给本页的 HTML。
+    if (req.headers['x-mf-token'] !== pageToken) {
+      return sendJson(res, 403, { ok: false, message: '页面凭证不对，在 magpie 里重新打开这一页。' })
+    }
     try {
       return await handler(req, res)
     } catch (error) {
@@ -370,6 +404,14 @@ export async function startServer(options = {}) {
     const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`)
     const pathname = url.pathname
 
+    // 框架里页面发的 POST 带 JSON 头，浏览器先要来问一句 OPTIONS。
+    if (req.method === 'OPTIONS') {
+      corsHeaders(res)
+      res.statusCode = 204
+      res.end()
+      return
+    }
+
     if (pathname.startsWith(`${ROUTE_PREFIX}/`)) {
       const key = `${req.method} ${pathname.slice(ROUTE_PREFIX.length)}`
       const handler = table.get(key)
@@ -381,9 +423,8 @@ export async function startServer(options = {}) {
       return sendJson(res, 405, { ok: false, message: 'GET only' })
     }
 
-    pageHeaders(res)
     if (pathname === '/' || pathname === '') {
-      return sendFile(res, path.join(PAGE_DIR, 'app.html'))
+      return sendAppPage(res)
     }
     serveStatic(res, pathname)
   })

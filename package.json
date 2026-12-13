@@ -1,6 +1,6 @@
 {
   "name": "magpie-model-fingerprint",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "模型指纹：在 magpie 网关的模型里挑一个，让它凭第一反应写下约 300 个 1 到 355 的整数，与站点提供的模型参考库比对，判断它到底是哪家的模型。",

@@ -8,6 +8,8 @@ window.__ModuleLoader__.load({
 
     const NS = 'settings.modelFingerprint'
     const API = '/dsh-model-fingerprint'
+    // 页面是被 magpie 塞进沙箱框架里跑的（不透明来源），接口靠服务写进 HTML 的凭证认人。
+    const TOKEN = (document.querySelector('meta[name="mf-token"]') || {}).content || ''
     // 侧边栏那一行和主区面板靠同一个 key 对上：sidebar.panellist 的 id = main 的 key
     const PANEL_ID = 'model-fingerprint'
     const inject = ['slots', 'locale']
@@ -323,10 +325,11 @@ window.__ModuleLoader__.load({
     // ------------------------------------------------------------ 请求
 
     async function api(path, init) {
-      const res = await fetch(`${API}${path}`, {
-        headers: { 'Content-Type': 'application/json' },
-        ...init,
-      })
+      const headers = Object.assign(
+        { 'Content-Type': 'application/json', 'X-MF-Token': TOKEN },
+        (init && init.headers) || {},
+      )
+      const res = await fetch(`${API}${path}`, { ...init, headers })
       let body = null
       try {
         body = await res.json()
