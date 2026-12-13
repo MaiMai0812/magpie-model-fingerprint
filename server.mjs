@@ -12,6 +12,7 @@ import http from 'node:http'
 import fs from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
+import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 import {
   DEFAULT_CONFIG,
@@ -54,7 +55,34 @@ const CTX = {
 // 否则浏览器只会丢一句 `Failed to fetch`，页面就报「连不上对方」：
 //   1）接口响应带 CORS 头，页面才读得到；
 //   2）请求带一个只有这页网页拿得到的凭证（服务在发 app.html 时把凭证写进去）。
-const pageToken = randomUUID()
+//
+// 凭证写进配置目录（跨进程重启不变），否则 magpie 重灌插件宿主之后，
+// keepAlive 的老页面还拿着上一张令牌，一请求就 403。
+const TOKEN_FILE = (() => {
+  const home = process.platform === 'win32'
+    ? (process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'))
+    : (process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'))
+  return path.join(home, 'magpie', 'model-fingerprint', 'page-token')
+})()
+
+function readOrCreatePageToken() {
+  try {
+    const saved = fs.readFileSync(TOKEN_FILE, 'utf8').trim()
+    if (/^[0-9a-f-]{36}$/.test(saved)) return saved
+  } catch {
+    /* 头一次没有 */
+  }
+  const fresh = randomUUID()
+  try {
+    fs.mkdirSync(path.dirname(TOKEN_FILE), { recursive: true })
+    fs.writeFileSync(TOKEN_FILE, fresh, { mode: 0o600 })
+  } catch {
+    /* 写不下就只活这一程 */
+  }
+  return fresh
+}
+
+const pageToken = readOrCreatePageToken()
 
 function corsHeaders(res) {
   res.setHeader('Access-Control-Allow-Origin', '*')
@@ -216,7 +244,11 @@ function routesFor() {
     if (!sameOrigin(req)) return sendJson(res, 403, { ok: false, message: '已拒绝跨站请求。' })
     // 跨来源读得到响应（CORS *），所以真要防的是别人乱发请求：凭证只写进发给本页的 HTML。
     if (req.headers['x-mf-token'] !== pageToken) {
-      return sendJson(res, 403, { ok: false, message: '页面凭证不对，在 magpie 里重新打开这一页。' })
+      return sendJson(res, 403, {
+        ok: false,
+        code: 'token',
+        message: '页面凭证过期，正在换一张新的。',
+      })
     }
     try {
       return await handler(req, res)
@@ -226,6 +258,13 @@ function routesFor() {
     }
   }
   const post = (handler) => guard(async (req, res) => handler(req, res))
+
+  // 页面自己来换凭证：只认「没有来源」或「同站」的请求，别的网站带着自己的 Origin 来一律拒绝
+  // —— 于是 `Access-Control-Allow-Origin: *` 不至于把凭证白送给任意网页。
+  route('GET', '/token', async (req, res) => {
+    if (!sameOrigin(req)) return sendJson(res, 403, { ok: false, message: '已拒绝跨站请求。' })
+    return sendJson(res, 200, { ok: true, token: pageToken })
+  })
 
   route('GET', '/state', guard(async (req, res) => {
     const stored = readState()

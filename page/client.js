@@ -9,7 +9,8 @@ window.__ModuleLoader__.load({
     const NS = 'settings.modelFingerprint'
     const API = '/dsh-model-fingerprint'
     // 页面是被 magpie 塞进沙箱框架里跑的（不透明来源），接口靠服务写进 HTML 的凭证认人。
-    const TOKEN = (document.querySelector('meta[name="mf-token"]') || {}).content || ''
+    // 服务重启后凭证会换，403 时用下面 refreshToken() 换一张，不惊动用户。
+    let TOKEN = (document.querySelector('meta[name="mf-token"]') || {}).content || ''
     // 侧边栏那一行和主区面板靠同一个 key 对上：sidebar.panellist 的 id = main 的 key
     const PANEL_ID = 'model-fingerprint'
     const inject = ['slots', 'locale']
@@ -324,7 +325,27 @@ window.__ModuleLoader__.load({
 
     // ------------------------------------------------------------ 请求
 
-    async function api(path, init) {
+    let refreshing = null
+    /** 服务换过凭证时，把新的一张取回来（同一时刻只发一个请求）。 */
+    function refreshToken() {
+      if (!refreshing) {
+        refreshing = fetch(`${API}/token`, { cache: 'no-store' })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((payload) => {
+            if (!payload || !payload.token) throw new Error('取不到页面凭证，重新打开这一页。')
+            TOKEN = payload.token
+            const meta = document.querySelector('meta[name="mf-token"]')
+            if (meta) meta.setAttribute('content', TOKEN)
+            return TOKEN
+          })
+          .finally(() => {
+            refreshing = null
+          })
+      }
+      return refreshing
+    }
+
+    async function api(path, init, retried) {
       const headers = Object.assign(
         { 'Content-Type': 'application/json', 'X-MF-Token': TOKEN },
         (init && init.headers) || {},
@@ -335,6 +356,10 @@ window.__ModuleLoader__.load({
         body = await res.json()
       } catch {
         /* 空响应 */
+      }
+      if (!retried && res.status === 403 && body && body.code === 'token') {
+        await refreshToken()
+        return api(path, init, true)
       }
       if (!res.ok || (body && body.ok === false)) {
         throw new Error((body && body.message) || `HTTP ${res.status}`)

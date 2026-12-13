@@ -74,8 +74,12 @@ magpie 的插件页面跑在 `sandbox="allow-scripts"` 的框架里，CSP 是 `d
 
 框架是 `sandbox="allow-scripts"` 且没有 `allow-same-origin`，所以页面虽然从 `127.0.0.1:3488` 加载，却是个**不透明来源**：
 它 `fetch` 自己的接口在浏览器眼里已经算跨来源。因此接口响应带 `Access-Control-Allow-Origin: *` 并处理 `OPTIONS` 预检，
-页面地址（`/` 与 `/app.html`）由服务现填一个一次性凭证（`<meta name="mf-token">`），每个接口都校验它 ——
+页面地址（`/` 与 `/app.html`）由服务现填一个凭证（`<meta name="mf-token">`），每个接口都校验它 ——
 没有这个凭证的请求一律 403，别人的页面就算能发请求也拿不到数据。
+
+凭证落在配置目录的 `page-token` 里，跨重启不变；万一还是对不上（比如你手动删过它），接口会回
+`403 {"code":"token"}`，页面自己去 `GET /dsh-model-fingerprint/token` 换一张再重试，用户看不到这一步。
+`/token` 只认没有来源或同站的请求，别的网站带着自己的 `Origin` 来会被拒 —— 所以 `ACAO: *` 不会把凭证白送出去。
 
 本地数据（历史记录、模型快照、下载下来的参考库）放在：
 
