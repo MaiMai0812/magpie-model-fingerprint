@@ -113,6 +113,22 @@ window.__ModuleLoader__.load({
         'ov.collapse': '收起该供应商的模型',
         'ov.search': '搜索供应商或模型',
         'ov.searchEmpty': '没有匹配的供应商或模型。',
+        'ov.multi': '多选',
+        'ov.multiDone': '完成多选',
+        'ov.multiHint': '进入多选模式，批量测试多个模型',
+        'ov.multiOff': '退出多选模式',
+        'ov.selected': '已选 {count} 个模型',
+        'ov.selectAll': '全选',
+        'ov.selectNone': '清空选择',
+        'ov.selectModel': '选择模型 {name}',
+        'ov.selectGroup': '选择供应商 {name} 下的全部模型',
+        'ov.testHint': '点击直接测试该模型',
+        'ov.testLocked': '检测进行中，稍后再试',
+        'ov.batchStart': '开始批量测试（{count}）',
+        'batch.running': '批量测试 {current}/{total}：{name}',
+        'batch.done': '批量测试完成：{count} 个模型',
+        'batch.doneFail': '批量测试完成：成功 {done}/{total} 个模型',
+        'batch.dismiss': '知道了',
         'common.error': '出错了：{reason}',
       },
       en: {
@@ -210,6 +226,22 @@ window.__ModuleLoader__.load({
         'ov.collapse': 'Collapse this provider',
         'ov.search': 'Search providers or models',
         'ov.searchEmpty': 'No matching providers or models.',
+        'ov.multi': 'Multi-select',
+        'ov.multiDone': 'Done',
+        'ov.multiHint': 'Enter multi-select mode to batch-test models',
+        'ov.multiOff': 'Exit multi-select mode',
+        'ov.selected': '{count} model(s) selected',
+        'ov.selectAll': 'Select all',
+        'ov.selectNone': 'Clear selection',
+        'ov.selectModel': 'Select model {name}',
+        'ov.selectGroup': 'Select all models from {name}',
+        'ov.testHint': 'Click to test this model right away',
+        'ov.testLocked': 'A detection is running; try again when it finishes',
+        'ov.batchStart': 'Test selected ({count})',
+        'batch.running': 'Batch testing {current}/{total}: {name}',
+        'batch.done': 'Batch test finished: {count} model(s)',
+        'batch.doneFail': 'Batch test finished: {done}/{total} models succeeded',
+        'batch.dismiss': 'Dismiss',
         'common.error': 'Something went wrong: {reason}',
       },
     }
@@ -306,15 +338,30 @@ window.__ModuleLoader__.load({
 .mf_ovlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;align-items:start}
 @media (width<=767px){.mf_ovlist{grid-template-columns:minmax(0,1fr)}}
 .mf_group{border:1px solid var(--dsw-alias-border-l1);border-radius:9px;overflow:hidden;background:var(--dsw-alias-bg-layer-2)}
-.mf_ghead{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;font:inherit;padding:8px 10px;
-  background:transparent;border:0;color:var(--dsw-alias-label-primary);cursor:pointer}
+.mf_ghead{display:flex;gap:8px;align-items:center;width:100%;text-align:left;font:inherit;
+  background:transparent;color:var(--dsw-alias-label-primary)}
 .mf_ghead:hover{background:var(--dsw-alias-bg-layer-1)}
-.mf_ghead:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:-2px}
+.mf_ghead .mf_gheadbtn{display:flex;gap:8px;align-items:baseline;flex:1;min-width:0;text-align:left;font:inherit;padding:8px 10px;
+  background:transparent;border:0;color:inherit;cursor:pointer}
+.mf_ghead .mf_gheadbtn:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:-2px}
+.mf_ghead .mf_box{margin-left:10px}
 .mf_ghead .mf_gname{font-size:12.5px;font-weight:600}
 .mf_ghead .mf_gcount{font-size:11.5px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
 .mf_ghead .mf_gcaret{margin-left:auto;font-style:normal;font-size:10px;color:var(--dsw-alias-label-tertiary)}
 .mf_grow{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:6px 10px 6px 20px;border-top:1px solid var(--dsw-alias-border-l1);font-size:12px}
 .mf_grow .mf_mname{color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:50%}
+.mf_grow .mf_mnamebtn{font:inherit;background:transparent;border:0;padding:0;cursor:pointer;text-align:left;line-height:inherit}
+.mf_grow button.mf_mnamebtn:hover:not(:disabled){color:var(--dsw-alias-state-business-primary);text-decoration:underline}
+.mf_grow button.mf_mnamebtn:disabled{cursor:default;opacity:.65}
+.mf_grow .mf_mnamebtn:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:1px;border-radius:3px}
+.mf_box{accent-color:var(--dsw-alias-state-business-primary);cursor:pointer;margin:0;flex:none}
+.mf_rowbtns{margin-left:auto;display:flex;gap:6px;align-items:center}
+.mf_selbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:2px 0 0;font-size:12px}
+.mf_selcount{color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.mf_batchbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:7px 10px;border-radius:8px;
+  border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);font-size:12px;color:var(--dsw-alias-label-secondary)}
+.mf_batchbar.running{border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 45%,var(--dsw-alias-border-l2))}
+.mf_batchfail{color:var(--dsw-alias-state-error-primary);font-size:11.5px}
 .mf_grow .mf_mres{margin-left:auto;color:var(--dsw-alias-label-secondary);text-align:right}
 .mf_grow .mf_mres.tested{color:var(--dsw-alias-label-primary)}
 .mf_grow .mf_mres .mf_prob{color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
@@ -599,9 +646,15 @@ window.__ModuleLoader__.load({
     // 总览：按供应商分组，每个模型显示最近一次测试结果，没测过的写「未测试」。
     // 顶部搜索框按「供应商名 / 供应商 id / 模型名 / 模型 id」做不区分大小写的子串匹配，
     // 命中时自动展开该组，清空后回到手动折叠状态。
-    function Overview({ t, groups, open, onToggle }) {
+    function Overview({
+      t, groups, open, onToggle, onTest, locked,
+      selecting, selected, onToggleModel, onToggleGroup, onSelectAll, onClearSelected, onStartBatch,
+      batch, onDismissBatch,
+    }) {
       const [query, setQuery] = useState('')
       const all = Array.isArray(groups) ? groups : []
+      const picked = selected instanceof Set ? selected : new Set()
+      const keyOf = (providerId, modelId) => `${providerId}\u0000${modelId}`
       if (all.length === 0) return h('div', { className: 'mf_empty' }, t('ov.empty'))
 
       const needle = query.trim().toLowerCase()
@@ -628,39 +681,146 @@ window.__ModuleLoader__.load({
         onChange: e => setQuery(e.target.value),
       })
 
+      const itemLabel = item => `${item.providerName || item.provider} / ${item.modelName || item.model}`
+      const batchItems = []
+      for (const group of all) {
+        for (const model of group.models) {
+          const key = keyOf(group.id, model.id)
+          if (picked.has(key)) {
+            batchItems.push({ key, provider: group.id, providerName: group.name, model: model.id, modelName: model.name })
+          }
+        }
+      }
+      const shownKeys = []
+      for (const group of shown) {
+        for (const model of group.models) shownKeys.push(keyOf(group.id, model.id))
+      }
+
+      const batchbar = batch
+        ? h('div', { className: `mf_batchbar${batch.running ? ' running' : ''}` },
+            batch.running
+              ? h('span', null, format(t('batch.running'), {
+                  current: Math.min(batch.index + 1, batch.total),
+                  total: batch.total,
+                  name: batch.current ? itemLabel(batch.current) : '',
+                }))
+              : h('span', null, batch.failures && batch.failures.length > 0
+                  ? format(t('batch.doneFail'), { done: batch.total - batch.failures.length, total: batch.total })
+                  : format(t('batch.done'), { count: batch.total })),
+            !batch.running && batch.failures && batch.failures.length > 0
+              ? h('span', {
+                  className: 'mf_batchfail',
+                  title: batch.failures.map(item => `${item.label}: ${item.reason}`).join('\n'),
+                }, batch.failures.map(item => item.label).join('、'))
+              : null,
+            !batch.running
+              ? h('button', { type: 'button', className: 'mf_btn ghost', style: { marginLeft: 'auto' }, onClick: onDismissBatch }, t('batch.dismiss'))
+              : null)
+        : null
+
+      const toolbar = selecting
+        ? h('div', { className: 'mf_selbar' },
+            h('span', { className: 'mf_selcount' }, format(t('ov.selected'), { count: batchItems.length })),
+            h('button', { type: 'button', className: 'mf_btn ghost', onClick: () => onSelectAll(shownKeys) }, t('ov.selectAll')),
+            h('button', {
+              type: 'button',
+              className: 'mf_btn ghost',
+              disabled: batchItems.length === 0,
+              onClick: onClearSelected,
+            }, t('ov.selectNone')),
+            h('button', {
+              type: 'button',
+              className: 'mf_btn primary',
+              disabled: batchItems.length === 0 || locked,
+              onClick: () => onStartBatch(batchItems),
+            }, format(t('ov.batchStart'), { count: batchItems.length })))
+        : null
+
       if (searching && shown.length === 0) {
-        return h('div', { className: 'mf_ov' }, search, h('div', { className: 'mf_empty' }, t('ov.searchEmpty')))
+        return h('div', { className: 'mf_ov' },
+          batchbar,
+          search,
+          toolbar,
+          h('div', { className: 'mf_empty' }, t('ov.searchEmpty')))
       }
 
       return h('div', { className: 'mf_ov' },
+        batchbar,
         search,
+        toolbar,
         h('div', { className: 'mf_ovlist' }, shown.map(group => {
           // 搜索时默认展开命中组，但仍允许手动收起（只有明确收起过才保持收起）
           const expanded = searching ? open[group.id] !== false : Boolean(open[group.id])
           const tested = group.models.filter(model => model.row).length
+          const groupKeys = group.models.map(model => keyOf(group.id, model.id))
+          const groupAllPicked = groupKeys.length > 0 && groupKeys.every(key => picked.has(key))
           return h('div', { className: 'mf_group', key: group.id },
-            h('button', {
-              type: 'button',
-              className: 'mf_ghead',
-              title: expanded ? t('ov.collapse') : t('ov.expand'),
-              onClick: () => onToggle(group.id, !expanded),
-            },
-              h('span', { className: 'mf_gname' }, group.name),
-              h('span', { className: 'mf_gcount' },
-                format(t('ov.count'), { tested, total: group.models.length })),
-              h('i', { className: 'mf_gcaret' }, expanded ? '▾' : '▸')),
+            h('div', { className: 'mf_ghead' },
+              selecting
+                ? h('input', {
+                    type: 'checkbox',
+                    className: 'mf_box',
+                    checked: groupAllPicked,
+                    'aria-label': format(t('ov.selectGroup'), { name: group.name }),
+                    onChange: () => onToggleGroup(groupKeys),
+                  })
+                : null,
+              h('button', {
+                type: 'button',
+                className: 'mf_gheadbtn',
+                title: expanded ? t('ov.collapse') : t('ov.expand'),
+                onClick: () => onToggle(group.id, !expanded),
+              },
+                h('span', { className: 'mf_gname' }, group.name),
+                h('span', { className: 'mf_gcount' },
+                  format(t('ov.count'), { tested, total: group.models.length })),
+                h('i', { className: 'mf_gcaret' }, expanded ? '▾' : '▸'))),
             expanded
-              ? h('div', null, group.models.map(model => h('div', { className: 'mf_grow', key: model.id },
-                  h('span', { className: 'mf_mname', title: model.id }, model.name),
-                  model.row
-                    ? h('span', { className: 'mf_mres tested' },
-                        decisionLabel(t, model.row.decision),
-                        model.row.top ? ` · ${model.row.top.display_name}` : '',
-                        model.row.top && model.row.top.probability !== null && model.row.top.probability !== undefined
-                          ? h('span', { className: 'mf_prob' }, ` ${pct(model.row.top.probability)}`)
-                          : null,
-                        h('span', { className: 'mf_gtime' }, clock(model.row.at)))
-                    : h('span', { className: 'mf_mres mf_none' }, t('ov.untested')))))
+              ? h('div', null, group.models.map(model => {
+                  const key = keyOf(group.id, model.id)
+                  const checked = picked.has(key)
+                  return h('div', { className: 'mf_grow', key: model.id },
+                    selecting
+                      ? h('input', {
+                          type: 'checkbox',
+                          className: 'mf_box',
+                          checked,
+                          'aria-label': format(t('ov.selectModel'), { name: model.name }),
+                          onChange: () => onToggleModel(key),
+                        })
+                      : null,
+                    selecting
+                      ? h('span', {
+                          className: 'mf_mname mf_mnamebtn',
+                          title: model.id,
+                          role: 'checkbox',
+                          'aria-checked': checked,
+                          tabIndex: 0,
+                          onClick: () => onToggleModel(key),
+                          onKeyDown: e => {
+                            if (e.key === ' ' || e.key === 'Enter') {
+                              e.preventDefault()
+                              onToggleModel(key)
+                            }
+                          },
+                        }, model.name)
+                      : h('button', {
+                          type: 'button',
+                          className: 'mf_mname mf_mnamebtn',
+                          title: locked ? t('ov.testLocked') : t('ov.testHint'),
+                          disabled: locked,
+                          onClick: () => onTest(group.id, model.id),
+                        }, model.name),
+                    model.row
+                      ? h('span', { className: 'mf_mres tested' },
+                          decisionLabel(t, model.row.decision),
+                          model.row.top ? ` · ${model.row.top.display_name}` : '',
+                          model.row.top && model.row.top.probability !== null && model.row.top.probability !== undefined
+                            ? h('span', { className: 'mf_prob' }, ` ${pct(model.row.top.probability)}`)
+                            : null,
+                          h('span', { className: 'mf_gtime' }, clock(model.row.at)))
+                      : h('span', { className: 'mf_mres mf_none' }, t('ov.untested')))
+                }))
               : null)
         })))
     }
@@ -688,10 +848,19 @@ window.__ModuleLoader__.load({
       // 上一次点「清空记录」的时刻：清空之前算出来的结果不该在总览里再冒出来
       const [clearedAt, setClearedAt] = useState(0)
       const [openGroups, setOpenGroups] = useState({})
+      // 总览多选与批量测试队列：批量测试一个接一个串行跑，避免同时打爆上游
+      const [selecting, setSelecting] = useState(false)
+      const [selected, setSelected] = useState(() => new Set())
+      const [batch, setBatch] = useState(null)
       // 目录是上一次扫到的，不是实时的：记一下扫的时间，面板上说清楚这是缓存
       const [scannedAt, setScannedAt] = useState('')
       const timer = useRef(null)
       const jobRef = useRef(null)
+      const batchRef = useRef(null)
+      // 每次开始/取消检测都递增，旧的轮询醒来后发现序号变了就直接退出
+      const runSeq = useRef(0)
+      // 等待下一次轮询的 resolve，取消时立刻唤醒等待中的循环
+      const wakeRef = useRef(null)
       // 允许同时重试多条：jobId → 卡片下标，一条重试一个定时器
       const retryJobs = useRef(new Map())
       const retryTimers = useRef(new Map())
@@ -704,6 +873,9 @@ window.__ModuleLoader__.load({
           clearTimeout(timer.current)
           timer.current = null
         }
+        const wake = wakeRef.current
+        wakeRef.current = null
+        if (wake) wake()
       }, [])
 
       // 某一条重试结束：清定时器、从表里划掉，全都没了才把 busy 放开
@@ -943,17 +1115,37 @@ window.__ModuleLoader__.load({
         }))
       }
 
-      const poll = useCallback(async jobId => {
-        try {
-          const body = await api(`/job?id=${encodeURIComponent(jobId)}`, { method: 'GET' })
+      // 等一个检测作业跑到头，期间更新进度、样本和最终结果。
+      // 返回 { status: 'done' | 'error' | 'cancelled', result?, error? }；
+      // 取消时 runSeq 变化，循环醒来后直接返回 cancelled，不覆盖界面状态。
+      const waitForJob = async (jobId, seq) => {
+        for (;;) {
+          if (runSeq.current !== seq) return { status: 'cancelled' }
+          let body
+          try {
+            body = await api(`/job?id=${encodeURIComponent(jobId)}`, { method: 'GET' })
+          } catch (err) {
+            if (runSeq.current !== seq) return { status: 'cancelled' }
+            jobRef.current = null
+            setBusy('')
+            setProgress(null)
+            setError(format(t('common.error'), { reason: describeFailure(err) }))
+            return { status: 'error', error: describeFailure(err) }
+          }
+          if (runSeq.current !== seq) return { status: 'cancelled' }
           const job = body.job
-          if (!job) throw new Error('job not found')
+          if (!job) {
+            jobRef.current = null
+            setBusy('')
+            setProgress(null)
+            setError(format(t('common.error'), { reason: 'job not found' }))
+            return { status: 'error', error: 'job not found' }
+          }
           setProgress(job.progress || null)
           if (Array.isArray(job.progress?.challenges) && job.progress.challenges.length > 0) {
             setSamples(job.progress.challenges)
           }
           if (job.status === 'done') {
-            stopPolling()
             jobRef.current = null
             setBusy('')
             setResult(job.result || null)
@@ -964,49 +1156,114 @@ window.__ModuleLoader__.load({
               setSamples(job.result.challenges)
             }
             setProgress(null)
-            loadState()
-            return
+            await loadState()
+            return { status: 'done', result: job.result }
           }
           if (job.status === 'error' || job.status === 'cancelled') {
-            stopPolling()
             jobRef.current = null
             setBusy('')
             setProgress(null)
+            if (job.status === 'cancelled') return { status: 'cancelled' }
             if (job.error) setError(format(t('common.error'), { reason: job.error }))
-            return
+            return { status: 'error', error: job.error || '' }
           }
-          timer.current = setTimeout(() => poll(jobId), 700)
-        } catch (err) {
-          stopPolling()
-          setBusy('')
-          setProgress(null)
-          setError(format(t('common.error'), { reason: err.message }))
+          await new Promise(resolve => {
+            wakeRef.current = resolve
+            timer.current = setTimeout(() => {
+              if (wakeRef.current === resolve) wakeRef.current = null
+              timer.current = null
+              resolve()
+            }, 700)
+          })
         }
-      }, [stopPolling, loadState])
+      }
 
-      const start = async () => {
-        if (!cfg.provider || !cfg.model) {
-          setError(t('run.needModel'))
-          return
-        }
+      // 发起一次检测并等它结束。批量测试也走这里，所以返回结果而不是直接抛错。
+      const startFor = async (targetCfg, options = {}) => {
+        const seq = ++runSeq.current
         setBusy('detect')
         setError('')
-        setNotice('')
+        if (!options.fromBatch) setNotice('')
         setResult(null)
         setSamples([])
         setOpenSample(null)
         setProgress({ stage: 'starting', message: '' })
         try {
-          const saved = await post('/config', { config: cfg })
+          const saved = await post('/config', { config: targetCfg })
+          if (runSeq.current !== seq) return { status: 'cancelled' }
           if (saved.config) setConfig(saved.config)
-          const body = await post('/detect', { config: cfg })
+          const body = await post('/detect', { config: targetCfg })
+          if (runSeq.current !== seq) {
+            if (body && body.jobId) post('/cancel', { id: body.jobId }).catch(() => {})
+            return { status: 'cancelled' }
+          }
           if (!body.jobId) throw new Error('no job id')
           jobRef.current = body.jobId
-          timer.current = setTimeout(() => poll(body.jobId), 400)
+          return await waitForJob(body.jobId, seq)
         } catch (err) {
+          if (runSeq.current !== seq) return { status: 'cancelled' }
           setBusy('')
           setProgress(null)
-          setError(format(t('common.error'), { reason: err.message }))
+          setError(format(t('common.error'), { reason: describeFailure(err) }))
+          return { status: 'error', error: describeFailure(err) }
+        }
+      }
+
+      const start = async () => {
+        if (busy) return
+        if (!cfg.provider || !cfg.model) {
+          setError(t('run.needModel'))
+          return
+        }
+        await startFor({ ...cfg })
+      }
+
+      // 总览里点模型名：直接选中这个模型并开始检测
+      const testModel = async (provider, model) => {
+        if (busy) return
+        const target = { ...(config || {}), provider, model, effort: '' }
+        setConfig(target)
+        setNotice('')
+        await startFor(target)
+      }
+
+      // 批量测试：按勾选顺序一个模型一个模型串行跑，单个失败不影响后面的
+      const startBatch = async items => {
+        if (!items || items.length === 0) return
+        if (busy) return
+        setError('')
+        setNotice('')
+        const base = { ...(config || {}) }
+        const state = { items: items.slice(), index: 0, failures: [], cancelled: false }
+        batchRef.current = state
+        setBatch({ total: state.items.length, index: 0, current: state.items[0], running: true, finished: false, failures: [] })
+        for (let i = 0; i < state.items.length; i += 1) {
+          if (batchRef.current !== state) break
+          const item = state.items[i]
+          state.index = i
+          setBatch(prev => (prev ? { ...prev, index: i, current: item, running: true } : prev))
+          const target = { ...base, provider: item.provider, model: item.model, effort: '' }
+          setConfig(prev => ({ ...(prev || {}), provider: item.provider, model: item.model, effort: '' }))
+          const outcome = await startFor(target, { fromBatch: true })
+          if (batchRef.current !== state) break
+          if (!outcome || outcome.status === 'cancelled') break
+          if (outcome.status !== 'done') {
+            state.failures.push({
+              label: `${item.providerName || item.provider} / ${item.modelName || item.model}`,
+              reason: outcome.error || '',
+            })
+          }
+        }
+        if (batchRef.current === state) {
+          const failures = state.failures.slice()
+          const total = state.items.length
+          batchRef.current = null
+          setBatch({ total, index: total, current: null, running: false, finished: true, failures })
+          if (failures.length > 0) {
+            setNotice(format(t('batch.doneFail'), { done: total - failures.length, total }))
+          } else {
+            setNotice(format(t('batch.done'), { count: total }))
+          }
         }
       }
 
@@ -1124,7 +1381,8 @@ window.__ModuleLoader__.load({
                 setProgress(detect.progress || null)
                 const slots = Array.isArray(detect.progress?.challenges) ? detect.progress.challenges : []
                 if (slots.length > 0) setSamples(slots)
-                poll(detect.id)
+                const seq = ++runSeq.current
+                waitForJob(detect.id, seq)
               }
               return
             }
@@ -1143,9 +1401,15 @@ window.__ModuleLoader__.load({
             refreshHistory()
           })
           .catch(() => {})
-      }, [poll, pollRetry, refreshHistory])
+      }, [pollRetry, refreshHistory])
 
       const cancel = async () => {
+        runSeq.current += 1
+        if (batchRef.current) {
+          batchRef.current.cancelled = true
+          batchRef.current = null
+          setBatch(null)
+        }
         const ids = new Set()
         if (jobRef.current) ids.add(jobRef.current)
         for (const id of retryJobs.current.keys()) ids.add(id)
@@ -1191,6 +1455,7 @@ window.__ModuleLoader__.load({
       const running = busy === 'detect'
       // 同时在跑的重试条数：每条卡片各管各的，不互相锁按钮
       const retryCount = Object.keys(retrying || {}).length
+      const locked = Boolean(busy) || retryCount > 0
       const accepted = progress && progress.accepted ? progress.accepted : 0
       const total = progress && progress.total ? progress.total : Number(cfg.samples) || 3
       const ratio = progress && progress.stage === 'scoring' ? 0.92 : Math.min(0.9, accepted / Math.max(1, total))
@@ -1334,6 +1599,15 @@ window.__ModuleLoader__.load({
             retryCount > 0
               ? h('span', { className: 'mf_chip' }, format(t('run.retryCount'), { count: retryCount }))
               : null,
+            batch && batch.running
+              ? h('span', { className: 'mf_chip on' }, format(t('batch.running'), {
+                  current: Math.min(batch.index + 1, batch.total),
+                  total: batch.total,
+                  name: batch.current
+                    ? `${batch.current.providerName || batch.current.provider} / ${batch.current.modelName || batch.current.model}`
+                    : '',
+                }))
+              : null,
             !running && retryCount === 0 && averageTps(samples) > 0
               ? h('span', { className: 'mf_chip', title: t('run.sample.tpsHint') },
                   format(t('run.tpsAvg'), { value: tpsNumber(averageTps(samples)) }))
@@ -1355,9 +1629,17 @@ window.__ModuleLoader__.load({
         h('div', { className: 'mf_card' },
           h('div', { className: 'mf_row' },
             h('h3', null, t('ov.title')),
-            history.length > 0
-              ? h('button', { className: 'mf_btn ghost', style: { marginLeft: 'auto' }, onClick: clearHistory }, t('ov.clear'))
-              : null),
+            h('div', { className: 'mf_rowbtns' },
+              h('button', {
+                type: 'button',
+                className: 'mf_btn ghost',
+                disabled: locked,
+                title: selecting ? t('ov.multiOff') : t('ov.multiHint'),
+                onClick: () => setSelecting(value => !value),
+              }, selecting ? t('ov.multiDone') : t('ov.multi')),
+              history.length > 0
+                ? h('button', { type: 'button', className: 'mf_btn ghost', onClick: clearHistory }, t('ov.clear'))
+                : null)),
           h(Overview, {
             t,
             groups,
@@ -1366,6 +1648,34 @@ window.__ModuleLoader__.load({
               const map = prev || {}
               return { ...map, [id]: typeof next === 'boolean' ? next : !map[id] }
             }),
+            onTest: testModel,
+            locked,
+            selecting,
+            selected,
+            onToggleModel: key => setSelected(prev => {
+              const next = new Set(prev)
+              if (next.has(key)) next.delete(key)
+              else next.add(key)
+              return next
+            }),
+            onToggleGroup: keys => setSelected(prev => {
+              const next = new Set(prev)
+              const allPicked = keys.length > 0 && keys.every(key => next.has(key))
+              for (const key of keys) {
+                if (allPicked) next.delete(key)
+                else next.add(key)
+              }
+              return next
+            }),
+            onSelectAll: keys => setSelected(prev => {
+              const next = new Set(prev)
+              for (const key of keys) next.add(key)
+              return next
+            }),
+            onClearSelected: () => setSelected(new Set()),
+            onStartBatch: items => startBatch(items),
+            batch,
+            onDismissBatch: () => setBatch(prev => (prev && !prev.running ? null : prev)),
           }))
           ))
       )
