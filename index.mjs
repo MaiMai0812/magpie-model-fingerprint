@@ -6,10 +6,14 @@
 
 import { startServer } from './server.mjs'
 
-const DEFAULT_PORT = 3488
+const DEFAULT_PORT = 3487
+const RETRY_MS = 3000
 
 let current = null
 let queue = Promise.resolve()
+let stopped = false
+let retryTimer = null
+let wantedPort = Number(process.env.MAGPIE_MODEL_FINGERPRINT_PORT) || DEFAULT_PORT
 
 /** 串行化启停，避免同时两次 ensure 抢同一个端口。 */
 function withLock(task) {
@@ -24,9 +28,10 @@ function withLock(task) {
 /**
  * 让服务跑在指定端口上。
  * @param port 想要的端口。
+ * @param waitMs 端口被占时最多等多久。
  * @returns `{ port, url, close }`。
  */
-function ensure(port) {
+function ensure(port, waitMs) {
   return withLock(async () => {
     if (current && current.port === port) return current
     if (current) {
@@ -37,21 +42,27 @@ function ensure(port) {
       }
       current = null
     }
-    current = await startServer({ port })
-    if (current.port !== port) {
-      console.warn(
-        `[model-fingerprint] 端口 ${port} 被占用，服务改在 ${current.port}；把插件设置里的 port 改成 ${current.port} 才能从页面打开。`,
-      )
-    }
+    current = await startServer({ port, waitMs })
     console.log(`[model-fingerprint] listening on ${current.url}`)
     return current
   })
 }
 
-const initialPort = Number(process.env.MAGPIE_MODEL_FINGERPRINT_PORT) || DEFAULT_PORT
+/** 端口还被占着时，过几秒再试，直到起来或者插件被卸载。 */
+function scheduleRetry() {
+  if (stopped || retryTimer) return
+  retryTimer = setTimeout(async () => {
+    retryTimer = null
+    if (stopped) return
+    const info = await ensure(wantedPort, 1000).catch(() => null)
+    if (!info) scheduleRetry()
+  }, RETRY_MS)
+  retryTimer.unref?.()
+}
 
-const booted = ensure(initialPort).catch(error => {
+const booted = ensure(wantedPort, 1500).catch(error => {
   console.error('[model-fingerprint] 本地服务没能起来：', error?.message || error)
+  scheduleRetry()
   return null
 })
 
@@ -67,15 +78,22 @@ export default {
     await booted
     const wanted = Number(options?.port)
     const port = Number.isFinite(wanted) && wanted > 0 ? wanted : DEFAULT_PORT
-    const info = await ensure(port).catch(error => {
+    wantedPort = port
+    const info = await ensure(port, 8000).catch(error => {
       console.error('[model-fingerprint] 服务没能按设置的端口起来：', error?.message || error)
       return null
     })
+    if (!info) scheduleRetry()
     return info ? { port: info.port, url: info.url } : {}
   },
 
   /** 卸载时收摊。 */
   async stop() {
+    stopped = true
+    if (retryTimer) {
+      clearTimeout(retryTimer)
+      retryTimer = null
+    }
     if (!current) return
     const server = current
     current = null

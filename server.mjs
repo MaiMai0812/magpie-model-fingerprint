@@ -38,7 +38,7 @@ const PACKAGE_ROOT = path.dirname(fileURLToPath(import.meta.url))
 const PAGE_DIR = path.join(PACKAGE_ROOT, 'page')
 const ROUTE_PREFIX = '/dsh-model-fingerprint'
 const MAX_BODY_BYTES = 2 * 1024 * 1024
-const DEFAULT_PORT = 3488
+const DEFAULT_PORT = 3487
 
 /** 插件给引擎的宿主上下文：llm 服务由网关实现，其余服务没有。 */
 const CTX = {
@@ -430,14 +430,21 @@ function routesFor() {
 
 /**
  * 起本地服务。
- * @param options.port 首选端口（默认 3488），被占用时往后找。
+ *
+ * 只肯待在配置的端口上：页面（page/boot.js）和 magpie 的 web 代理都只认设置里的
+ * 端口，换端口等于让它们指到别的程序去（比如同样默认 3488 的其它插件），所以端口
+ * 被占时原地退避重试，等不到就报错，绝不顺延到别的端口。
+ *
+ * @param options.port 监听端口（默认 3487）。
  * @param options.host 监听地址，默认 127.0.0.1。
+ * @param options.waitMs 端口被占时最多等多久（毫秒），默认 8000。
  * @returns `{ port, url, close }`。
  */
 export async function startServer(options = {}) {
   const { table } = routesFor()
   const wanted = Number(options.port ?? process.env.MAGPIE_MODEL_FINGERPRINT_PORT ?? DEFAULT_PORT)
   const host = options.host || '127.0.0.1'
+  const waitMs = Math.max(0, Number(options.waitMs ?? 8000))
 
   const server = http.createServer((req, res) => {
     const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`)
@@ -485,31 +492,25 @@ export async function startServer(options = {}) {
   // 先等一等：magpie 重载插件时，上一个宿主进程往往还压着同一个端口几百毫秒，
   // 这时换端口会让页面（它只知道设置里的端口）指错地方，不如原地等它松手。
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-  let port = wanted
+  const deadline = Date.now() + waitMs
+  let delay = 250
   let bound = 0
-  for (let attempt = 0; attempt < 20; attempt += 1) {
+  for (;;) {
     try {
-      bound = await tryListen(port)
+      bound = await tryListen(wanted)
       break
     } catch (error) {
       if (error?.code !== 'EADDRINUSE') throw error
-      if (attempt < 19) await sleep(400)
-    }
-  }
-
-  // 等不到才换：多半是别的程序占着这个端口，页面那头也就打不开了。
-  if (!bound) {
-    for (let attempt = 1; attempt < 12; attempt += 1) {
-      port = wanted + attempt
-      try {
-        bound = await tryListen(port)
-        break
-      } catch (error) {
-        if (error?.code !== 'EADDRINUSE') throw error
+      if (Date.now() + delay > deadline) {
+        throw new Error(
+          `端口 ${wanted} 被别的程序占着（等了 ${Math.round(waitMs / 1000)} 秒仍没空出来）。` +
+            `把插件设置里的 port 换成空闲端口后再打开页面。`,
+        )
       }
+      await sleep(delay)
+      delay = Math.min(delay * 2, 2000)
     }
   }
-  if (!bound) throw new Error(`端口 ${wanted} 起的 12 个端口都被占用了。`)
 
   const actual = server.address()?.port ?? bound
   return {

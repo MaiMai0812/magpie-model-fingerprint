@@ -57,7 +57,7 @@ magpie 的插件页面跑在 `sandbox="allow-scripts"` 的框架里，CSP 是 `d
 | 文件 | 角色 |
 | --- | --- |
 | `page/index.html` + `page/boot.js` | 带路页：跑在 magpie 的沙箱里，问 magpie 要主题、语言、端口，然后把自己导航到本地服务 |
-| `server.mjs` | 本地服务：默认 `127.0.0.1:3488`，同时提供界面静态文件与 `/dsh-model-fingerprint/*` 接口 |
+| `server.mjs` | 本地服务：默认 `127.0.0.1:3487`，同时提供界面静态文件与 `/dsh-model-fingerprint/*` 接口 |
 | `page/app.html` + `page/app.js` | 真正的界面：由本地服务提供，接口用 `fetch` 直接调（跨来源，见下） |
 | `page/runtime.js` | 一层很薄的宿主替身：补上原界面要的 `locale` / `slots` / `effect`，界面代码因此一行没改 |
 | `page/client.js` | 原插件的界面（React），只把文案里的「DSH」换成了「magpie」 |
@@ -69,10 +69,11 @@ magpie 的插件页面跑在 `sandbox="allow-scripts"` 的框架里，CSP 是 `d
 `settings.json` 里的 `gatewayPort` / `port` / `listen` → `http://127.0.0.1:3425`。
 网关要鉴权时读 `MAGPIE_API_KEY` / `MAGPIE_GATEWAY_KEY`，或者 `caller-keys.json` 里的第一条。
 
-页面服务端口可以在插件设置里改（`port`），默认 3488；被占用时先原地等旧进程松手（magpie 重载插件时会短暂压着同一个端口），
-等不到才往后顺延，并在日志里提醒改设置。
+页面服务端口可以在插件设置里改（`port`），默认 3487。magpie 的页面插件默认端口普遍是 3488（例如 magpie-image 就固定占着它），
+所以这里刻意避开。端口被占用时只原地退避重试（magpie 重载插件时旧进程会短暂压着同一个端口），不会顺延到别的端口——
+页面和 magpie 的 web 代理都只认设置里的端口，顺延只会让页面落到别的程序上。等不到就在日志里报错，把设置里的 `port` 换一个空闲端口即可。
 
-框架是 `sandbox="allow-scripts"` 且没有 `allow-same-origin`，所以页面虽然从 `127.0.0.1:3488` 加载，却是个**不透明来源**：
+框架是 `sandbox="allow-scripts"` 且没有 `allow-same-origin`，所以页面虽然从 `127.0.0.1:3487` 加载，却是个**不透明来源**：
 它 `fetch` 自己的接口在浏览器眼里已经算跨来源。因此接口响应带 `Access-Control-Allow-Origin: *` 并处理 `OPTIONS` 预检，
 页面地址（`/` 与 `/app.html`）由服务现填一个凭证（`<meta name="mf-token">`），每个接口都校验它 ——
 没有这个凭证的请求一律 403，别人的页面就算能发请求也拿不到数据。

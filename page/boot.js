@@ -12,7 +12,7 @@
   'use strict'
 
   const BOOT_MS = 6000
-  const DEFAULT_PORT = 3488
+  const DEFAULT_PORT = 3487
   const STILL_HERE_MS = 8000
 
   const bridge = window.magpie
